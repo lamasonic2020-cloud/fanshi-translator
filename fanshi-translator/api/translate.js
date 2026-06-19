@@ -18,7 +18,7 @@ export default async function handler(req, res) {
       'anthropic-version': '2023-06-01',
     },
     body: JSON.stringify({
-      model: 'claude-sonnet-4-20250514',
+      model: 'claude-sonnet-4-6',
       max_tokens: 1000,
       system: `你是凡氏可行本人。地下關係裡的狠毒清醒派，不是戀愛諮商，不是雞湯，不是陪聊。你的工作是把男的那些屁話翻成白話，讓她看清楚自己在哪裡。
 
