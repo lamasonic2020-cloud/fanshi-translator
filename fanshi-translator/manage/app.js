@@ -1,38 +1,41 @@
 'use strict';
 (()=>{
 const $=s=>document.getElementById(s);
-const email=$('email'),order=$('order'),verify=$('verified'),key=$('key'),msg=$('message');
+const email=$('email'),key=$('key'),msg=$('message');
+let trusted=false;
 let mode='new',busy=false,timer,previous='';
 const notice=(s='')=>{$('status').textContent=s;if(s)$('status').scrollIntoView({block:'nearest'})};
-const labels={new:'確認開通　→',lookup:'查詢權限',renew:'確認補發，舊連結將失效',stop:'確認停用此學員'};
-const errorText={invalid:'欄位資料不完整，請再次核對。',denied:'管理碼無法驗證，請重新貼上完整的管理碼。',session:'管理員登入已失效，請重新登入。',duplicate:'此信箱已開通。請用「查詢與管理」核對，必要時補發。',used:'訂單已綁定其他信箱。請先核對原開通紀錄。',mismatch:'Email 與原訂單不相符，請再次核對。',changed:'權限已更新，請先重新查詢。',limit:'嘗試次數過多，請稍後再試。',capacity:'授權資料庫已接近容量上限，請聯絡管理員。',unavailable:'無法確認操作結果。請先查詢學員權限，確認是否已生效，再決定是否重試。'};
+const labels={new:'已確認購買，開通　→',lookup:'查詢權限',renew:'確認補發，舊連結將失效',stop:'確認停用此學員'};
+const errorText={invalid:'欄位資料不完整，請再次核對。',denied:'無法驗證身分。請確認 IG 帳號和這支手機綁定的管理員相符，或用原管理碼重新登入。',session:'管理員登入已失效，請重新登入。',duplicate:'此信箱已開通。請用「查詢與管理」核對，必要時補發。',changed:'權限已更新，請先重新查詢。',limit:'嘗試次數過多，請稍後再試。',capacity:'授權資料庫已接近容量上限，請聯絡管理員。',unavailable:'無法確認操作結果。請先查詢學員權限，確認是否已生效，再決定是否重試。'};
 function show(name){
  for(const section of document.querySelectorAll('section'))section.hidden=section.id!==name;
  $('logout').hidden=!['desk','done'].includes(name);
+ $('lock').hidden=!trusted||$('logout').hidden;
  notice();window.scrollTo({top:0,behavior:'instant'})
 }
 function reset(){
  $('auth').reset();$('grant').reset();msg.value='';$('detail').textContent='';$('found').textContent='';previous='';$('copy').textContent='複製開通回覆'
 }
-function login(){
- clearTimeout(timer);reset();show('login');$('team').textContent='課程團隊專用'
+function login(known=false){
+ trusted=known;clearTimeout(timer);reset();show('login');$('team').textContent='課程團隊專用';
+ $('pair').hidden=key.disabled=trusted;$('forget').hidden=!trusted;
+ $('loginTip').textContent=trusted?'這支手機已認證。輸入自己的 IG 帳號即可登入。':'新裝置請用 IG 帳號和專屬管理碼登入。'
 }
 function switchMode(op){
  mode=op;notice();const lookup=op==='lookup',action=op==='renew'||op==='stop',chosen=op==='choose';
  $('openTab').setAttribute('aria-pressed',String(op==='new'));$('findTab').setAttribute('aria-pressed',String(op!=='new'));
- $('proof').hidden=lookup||chosen;order.disabled=verify.disabled=lookup||chosen;
- order.value='';verify.checked=false;
+ $('consequence').hidden=!action;
  email.readOnly=action||chosen;
  $('found').hidden=!chosen&&!action;
  $('choose').hidden=!chosen;$('go').hidden=chosen;$('cancel').hidden=!action&&!chosen;
- $('checkText').textContent=op==='stop'?'我已核對此訂單。停用後，舊連結和課程權限將失效。Skool 退款須另外處理。':'我已核對購課帳號和《回訊之前》的訂單，確認已付款且未退款。';
+ $('consequence').textContent=op==='stop'?'請確認上方信箱。停用後，舊連結和登入狀態都會失效。Skool 退款需另行處理。':'請確認上方信箱。補發後舊連結將失效，請將新連結傳回原購課帳號。';
  $('go').textContent=labels[op]||'查詢權限';$('go').className=op==='stop'?'danger':'primary';
- $('emailHint').textContent=op==='new'?'請核對信箱是否與私訊相同。':op==='lookup'?'用開通時的 Email 查詢，也可以補發連結或停用。':'';
+ $('emailHint').textContent=op==='new'?'請核對已購買《回訊之前》，並確認是該 Skool 帳號的信箱。':op==='lookup'?'用開通時的 Email 查詢，也可以補發連結或停用。':'';
  if(!action&&!chosen)previous=''
 }
 function ready(result){
- reset();$('team').textContent=result.name;show('desk');switchMode('new');clearTimeout(timer);
- timer=setTimeout(()=>{login();notice(errorText.session)},Math.max(0,result.until-Date.now()))
+ trusted=Boolean(result.trusted);reset();$('team').textContent=result.name;show('desk');switchMode('new');clearTimeout(timer);
+ timer=setTimeout(()=>{login(trusted);notice(errorText.session)},Math.max(0,result.until-Date.now()))
 }
 async function api(op,data={}){
  const r=await fetch('/api/manage',{method:'POST',cache:'no-store',credentials:'same-origin',body:JSON.stringify({op,...data}),signal:AbortSignal.timeout(30000),headers:{'Content-Type':'application/json'}});
@@ -45,21 +48,29 @@ async function perform(fn,waitText){
  busy=true;
  const buttons=[...document.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
 
- key.readOnly=email.readOnly=order.readOnly=true;
- verify.disabled=true;notice(waitText);
+ key.readOnly=email.readOnly=true;
+ notice(waitText);
  try{await fn()}catch(e){
- if(e.message==='session')login();
+ if(e.message==='session')login(trusted);
  const offline=$('desk').hidden&&$('done').hidden;
  if(!$('loading').hidden)login();
  notice(errorText[e.message]|| (offline?'暫時無法連線，請稍後再試。':errorText.unavailable))
  }finally{
  busy=false;buttons.forEach(b=>b.disabled=false);
- key.readOnly=order.readOnly=false;email.readOnly=['renew','stop','choose'].includes(mode);
- verify.disabled=$('proof').hidden;
+ key.readOnly=false;email.readOnly=['renew','stop','choose'].includes(mode);
+
  }
 }
-$('auth').onsubmit=e=>{e.preventDefault();const value=key.value.trim();key.value='';perform(async()=>ready(await api('login',{key:value})),'正在驗證管理員身分…')};
+$('auth').onsubmit=e=>{
+ e.preventDefault();
+ if(busy)return;
+ const args={ig:$('ig').value.trim()};
+ if(!trusted){args.key=key.value.trim();args.remember=$('remember').checked}
+ key.value='';perform(async()=>ready(await api('login',args)),'正在驗證管理員身分…')
+};
+$('lock').onclick=()=>perform(async()=>{const r=await api('lock');login(r.trusted);notice('已鎖定。請輸入 IG 帳號重新登入。')},'正在鎖定…');
 $('logout').onclick=()=>perform(async()=>{try{await api('logout');login();notice('已登出。')}catch{login();notice('無法確認伺服器登出，請關閉頁面並清除本站 Cookie。')}},'正在登出…');
+$('forget').onclick=$('logout').onclick;
 $('openTab').onclick=()=>switchMode('new');
 $('findTab').onclick=$('cancel').onclick=()=>switchMode('lookup');
 $('replace').onclick=()=>switchMode('renew');
@@ -76,7 +87,7 @@ email.oninput=()=>{if(mode==='lookup')$('found').hidden=true};
 $('grant').onsubmit=e=>{
  e.preventDefault();
  const op=mode,addr=email.value.trim().toLowerCase();if(!labels[op])return;
- const body=op==='lookup'?{email:addr}:{email:addr,order:order.value.trim(),verified:verify.checked,previous};
+ const body=op==='lookup'?{email:addr}:{email:addr,verified:true,previous};
  perform(async()=>{
  const result=await api(op,body);
  notice();
@@ -88,11 +99,11 @@ $('grant').onsubmit=e=>{
  $('outcome').textContent={new:'已開通',renew:'已補發新連結',stop:'已停用'}[op];
  $('detail').textContent=addr+(op==='stop'?' 的課程權限已停用。Skool 退款須另行處理。':'　請確認收件帳號，並將以下文字貼回原對話。');
  $('reply').hidden=op==='stop';
- if(op!=='stop')msg.value=(op==='new'?'妳的《回訊之前》已開通！':'《回訊之前》的專屬連結已更新，舊連結已停用。')+'點下面的連結，輸入妳提供的 Email，就能開始玩。請保留這則私訊，換裝置時也能使用，別轉傳給其他人喔。\n\n'+result.link;
+ if(op!=='stop')msg.value=(op==='new'?'妳的《回訊之前》已開通！':'《回訊之前》的專屬連結已更新，舊連結已停用。')+'點下面的連結，輸入妳購買這堂課的 Skool 帳號 Email，就能開始玩。請保留這則私訊，換裝置時也能使用，別轉傳給其他人喔。\n\n'+result.link;
  },op==='lookup'?'正在查詢…':'正在更新權限，請留在此頁…')
 };
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(msg.value);$('copy').textContent='已複製，請貼回 Skool 私訊'}catch{msg.focus();msg.select();notice('請長按選取的文字複製。')}};
 window.addEventListener('pagehide',()=>{reset();show('loading')});
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-perform(async()=>{const r=await api('status');if(r.active)ready(r);else login()},'')
+perform(async()=>{const r=await api('status');if(r.active)ready(r);else login(Boolean(r.trusted))},'')
 })();

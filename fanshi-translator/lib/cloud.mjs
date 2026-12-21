@@ -14,7 +14,7 @@ export async function cloud(payload) {
  if(!r.ok||!/^application\/json/i.test(r.headers.get('content-type')||''))throw Error('unavailable');
  const result=await r.json();
  if(result?.ok!==true){
-  const allow=new Set(['invalid','session','duplicate','mismatch','used','changed','capacity']);
+  const allow=new Set(['invalid','session','duplicate','changed','capacity']);
   throw Error(allow.has(result?.error)?result.error:'unavailable')
  }
  return result

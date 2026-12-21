@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 :root{color-scheme:dark;font:16px/1.6 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;--accent:#ff9989;--line:#494046;--dim:#c4bcb9;--paper:#fff5ee;background:#161518;color:var(--paper)}
 body{margin:0;padding:0 clamp(14px,4vw,32px) max(24px,env(safe-area-inset-bottom));min-height:100svh;background:radial-gradient(ellipse 70% 55% at 50% 0,#36252755,transparent)}
-h1,h2,p{margin:0}header,main{margin:auto;width:100%;max-width:520px}header,.logo,.head,.tabs,#choose,.check{display:flex;align-items:center}header{height:74px;gap:16px}
+h1,h2,p{margin:0}header,main{margin:auto;width:100%;max-width:520px}header,.logo,.head,.tabs,#choose{display:flex;align-items:center}header{height:74px;gap:16px}
 .logo,h1,h2{font-family:"Songti TC","Noto Serif TC","PMingLiU",serif;font-weight:900;line-height:1.3}
 .logo{gap:8px;letter-spacing:.1em;font-size:1.23rem;margin-right:auto;white-space:nowrap}
 #team,footer,.note,.hint{font-size:.86rem;color:var(--dim)}
@@ -17,14 +17,14 @@ p{color:#ddd5d1}label{display:block;margin:22px 0 8px;font-size:.93rem;font-weig
 button,input,textarea{font:inherit;color:inherit;border:none;min-width:0}
 button{background:none;cursor:pointer;padding:0;min-height:44px;touch-action:manipulation;transition:background-color .15s}
 button:disabled{cursor:wait;opacity:.62}
-input:not([type=checkbox]),textarea{padding:13px 14px;width:100%;border-radius:11px;border:1px solid #595357;background:#141316;line-height:1.55;font-size:1rem}textarea{resize:vertical;display:block;overflow-wrap:anywhere}
+input,textarea{padding:13px 14px;width:100%;border-radius:11px;border:1px solid #595357;background:#141316;line-height:1.55;font-size:1rem}textarea{resize:vertical;display:block;overflow-wrap:anywhere}
 :focus-visible{outline:3px solid #ffb7a5;outline-offset:3px}
 input::placeholder{color:#aca2a1}.primary,.secondary,.danger{border-radius:12px;min-height:52px;display:block;width:100%;padding:12px;margin-top:18px;font-weight:680;letter-spacing:.045em}
 .primary{background:#ff8a7b;color:#271516}.primary:hover{background:#ffa495}.secondary,.danger{border:1px solid #695955;color:var(--paper)}.danger{color:#ffb6aa;border-color:#8d524f}
 .note{border-top:1px solid var(--line);margin-top:22px;padding-top:15px}
 .tabs{background:#161518;border-radius:12px;padding:4px;gap:4px;margin:18px 0}
 .tabs button{border-radius:9px;flex:1;color:#c3b9b6;font-weight:600;font-size:.96rem}.tabs button[aria-pressed=true]{background:#47312f;color:#ffc1b6}
-.hint{margin-top:7px}.check{font-weight:400;gap:10px;align-items:flex-start;cursor:pointer;color:#dfd5d1}.check input{margin:3px 0 0;width:20px;height:20px;accent-color:#ff8b7c;flex:none}
+.hint{margin-top:7px}
 #choose{gap:12px}#cancel{width:100%;margin-top:10px}
 #status:not(:empty),#found{color:#ffcabf;border-radius:11px;background:#362625;font-size:.94rem;padding:12px 15px;margin-top:14px;overflow-wrap:anywhere}
 #found{background:#302e32;color:#ede7e2}.tick{display:grid;place-items:center;background:#17382f;color:#8fe3c5;font-size:23px;border-radius:50%;width:42px;height:42px;margin-bottom:13px}
@@ -35,3 +35,8 @@ footer{padding:24px 0;text-align:center}footer a{font-size:inherit}
 @media(max-width:350px){header{gap:6px}#team{font-size:.75rem}.logo{font-size:1rem}header img{width:26px}.hero{min-height:100px}section{padding:17px 14px}.head a{font-size:.8rem}footer{font-size:.78rem}}
 @media(min-width:960px){header{height:96px}.hero{min-height:155px}}
 @media print{body{display:none}}
+input[type=checkbox]{flex:none;width:20px;height:20px;margin:0;accent-color:#ff9584}
+.check{display:flex;align-items:center;gap:10px;font-weight:400;font-size:.9rem;line-height:1.4;margin-top:14px;min-height:30px}
+#forget{width:100%;margin-top:7px}
+@media(max-width:400px){#team{font-size:.75rem}header{gap:9px}header .quiet{font-size:.84rem}}
+@media(max-width:350px){header:has(#lock:not([hidden])) #team{display:none}}

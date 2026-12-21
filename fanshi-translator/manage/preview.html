@@ -8,23 +8,21 @@
 <link rel="stylesheet" href="/manage/style.css"><link rel="stylesheet" href="/manage/preview.css">
 </head>
 <body>
-<header><div class="logo"><img src="/classroom/mark.svg" alt="" width="32" height="31">凡氏可行</div><div id="team">課程團隊專用</div><button id="logout" class="quiet" hidden>重設</button></header>
+<header><div class="logo"><img src="/classroom/mark.svg" alt="" width="32" height="31">凡氏可行</div><div id="team">課程團隊專用</div><button id="lock" class="quiet" hidden>鎖定</button><button id="logout" class="quiet" hidden>重設</button></header>
 <main><div class="demo">互動預覽，僅限虛構學員，操作不會上線。<br><button id="resetDemo">重設預覽</button></div>
 <div class="hero"><div class="badge">七天關係練習</div><h1>回訊之前</h1></div>
 <section id="loading"><p>正在確認登入狀態…</p></section>
-<section id="login" hidden><form id="auth"><input id="key" type="hidden"></form></section>
+<section id="login" hidden><form id="auth"><input id="key" type="hidden"></form><button id="forget" hidden></button></section>
 <section id="desk" hidden>
-<div class="head"><h2>學員管理</h2><span class="badge">模擬訂單</span></div>
+<div class="head"><h2>學員管理</h2><span class="badge">模擬操作</span></div>
 <div class="tabs"><button type="button" id="openTab" aria-pressed="true">開通學員</button><button type="button" id="findTab" aria-pressed="false">查詢與管理</button></div>
 <form id="grant" autocomplete="off">
-<label for="email">學員 Email</label>
+<label for="email">學員的 Skool 帳號 Email</label>
 <input id="email" readonly type="email" autocomplete="off" inputmode="email" placeholder="可貼上整段開通私訊" autocapitalize="none" spellcheck="false" maxlength="254" required>
-<p class="hint" id="emailHint">請核對信箱是否與私訊相同。</p>
+<p class="hint" id="emailHint">請核對已購買《回訊之前》，並確認是該 Skool 帳號的信箱。</p>
 <div id="found" hidden></div>
-<div id="proof"><label for="order">Skool 訂單或收據編號</label>
-<input id="order" readonly required minlength="3" maxlength="120" placeholder="請填本課訂單編號，勿填卡號" autocapitalize="none" spellcheck="false" autocomplete="off">
-<label class="check"><input type="checkbox" id="verified" required><span id="checkText">我已核對購課帳號和《回訊之前》的訂單，確認已付款且未退款。</span></label></div>
-<button type="submit" id="go" class="primary">確認開通　→</button>
+<div class="note" id="consequence" hidden></div>
+<button type="submit" id="go" class="primary">已確認購買，開通　→</button>
 </form>
 <div id="choose" hidden><button id="replace" class="secondary">補發連結</button><button id="stop" class="danger">停用權限</button></div>
 <button id="cancel" hidden class="quiet">取消操作</button>

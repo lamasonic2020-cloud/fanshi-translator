@@ -8,26 +8,26 @@
 <link rel="stylesheet" href="/manage/style.css"><script src="/manage/app.js" defer></script>
 </head>
 <body>
-<header><div class="logo"><img src="/classroom/mark.svg" alt="" width="32" height="31">凡氏可行</div><div id="team">課程團隊專用</div><button id="logout" class="quiet" hidden>登出</button></header>
+<header><div class="logo"><img src="/classroom/mark.svg" alt="" width="32" height="31">凡氏可行</div><div id="team">課程團隊專用</div><button id="lock" class="quiet" hidden>鎖定</button><button id="logout" class="quiet" hidden>登出</button></header>
 <main>
 <div class="hero"><div class="badge">七天關係練習</div><h1>回訊之前</h1></div>
 <section id="loading"><p>正在確認登入狀態…</p></section>
 <section id="login" hidden><div class="head"><h2>學員管理</h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 11V6a7 7 0 0 1 14 0v5M3 10h18v12H3zM12 14v4"/></svg></div>
-<p>管理碼僅供團隊使用，請勿提供給學員。</p>
-<form id="auth"><label for="key">管理碼</label><input id="key" type="password" autocomplete="current-password" placeholder="貼上你的管理碼" autocapitalize="none" spellcheck="false" maxlength="90" required><button class="primary" type="submit">登入後台　→</button></form>
-<div class="note">共用裝置請在操作完畢後登出。</div></section>
+<p id="loginTip">新裝置請用 IG 帳號和專屬管理碼登入。</p>
+<form id="auth">
+<label for="ig">IG 帳號</label><input id="ig" type="text" autocomplete="username" placeholder="@你的帳號" autocapitalize="none" spellcheck="false" maxlength="32" required>
+<div id="pair"><label for="key">專屬管理碼</label><input id="key" type="password" autocomplete="current-password" placeholder="貼上你的管理碼" autocapitalize="none" spellcheck="false" maxlength="90" required><label class="check"><input type="checkbox" id="remember">在這支私人手機上記住我 30 天</label></div><button class="primary" type="submit">登入後台　→</button></form><button id="forget" class="quiet" hidden>取消記住此裝置，改用管理碼</button>
+<div class="note">不用 IG 密碼。共用裝置請勿勾選記住我。</div></section>
 <section id="desk" hidden>
-<div class="head"><h2>學員管理</h2><a href="https://www.skool.com/the-scumbags-undercover-agent-1921/-/members" target="_blank" rel="noreferrer">核對 Skool 訂單 ↗</a></div>
+<div class="head"><h2>學員管理</h2><a href="https://www.skool.com/the-scumbags-undercover-agent-1921/-/members" target="_blank" rel="noreferrer">核對 Skool 購課 ↗</a></div>
 <div class="tabs"><button type="button" id="openTab" aria-pressed="true">開通學員</button><button type="button" id="findTab" aria-pressed="false">查詢與管理</button></div>
 <form id="grant" autocomplete="off">
-<label for="email">學員 Email</label>
+<label for="email">學員的 Skool 帳號 Email</label>
 <input id="email" type="email" autocomplete="off" inputmode="email" placeholder="可貼上整段開通私訊" autocapitalize="none" spellcheck="false" maxlength="254" required>
-<p class="hint" id="emailHint">請核對信箱是否與私訊相同。</p>
+<p class="hint" id="emailHint">請核對已購買《回訊之前》，並確認是該 Skool 帳號的信箱。</p>
 <div id="found" hidden></div>
-<div id="proof"><label for="order">Skool 訂單或收據編號</label>
-<input id="order" required minlength="3" maxlength="120" placeholder="請填本課訂單編號，勿填卡號" autocapitalize="none" spellcheck="false" autocomplete="off">
-<label class="check"><input type="checkbox" id="verified" required><span id="checkText">我已核對購課帳號和《回訊之前》的訂單，確認已付款且未退款。</span></label></div>
-<button type="submit" id="go" class="primary">確認開通　→</button>
+<div class="note" id="consequence" hidden></div>
+<button type="submit" id="go" class="primary">已確認購買，開通　→</button>
 </form>
 <div id="choose" hidden><button id="replace" class="secondary">補發連結</button><button id="stop" class="danger">停用權限</button></div>
 <button id="cancel" hidden class="quiet">取消操作</button>
