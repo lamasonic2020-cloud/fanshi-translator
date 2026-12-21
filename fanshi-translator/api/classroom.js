@@ -31,12 +31,12 @@ export default async function handler(req,res){
   const {op,email,code}=req.body;
   if(op==='logout'){setSession(res,'');return reply({ok:true})}
   if(op==='status'){
-   const user=buyer(req);
+   const user=await buyer(req);
    return reply(user?{ok:true,profile:user.profile}:{ok:false,mode:'personal'})
   }
   if(op!=='verify')return deny(400);
   if(!allow(req))return deny(429);
-  const token=redeem(normalize(email),code);
+  const token=await redeem(normalize(email),code);
   if(!token)return deny(401);
   setSession(res,token);
   return reply({ok:true})

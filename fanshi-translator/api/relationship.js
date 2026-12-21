@@ -55,7 +55,7 @@ export default async function handler(req,res){
  if(Number(req.headers['content-length']||0)>2400)return deny(413,'size');
  const {text,scene}=req.body||{};
  let profile;
- try{profile=buyer(req)?.profile}catch{return deny(503,'unavailable')}
+ try{profile=(await buyer(req))?.profile}catch{return deny(503,'unavailable')}
  if(!profile)return deny(401,'lesson');
  const model=availableModel();
  if(req.body.mode==='options')return res.status(200).json({model});

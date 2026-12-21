@@ -1,0 +1,2 @@
+export const deployment="AKfycbySr9Purp3qoT7-Uv0vTDXnmSNA8aRUTPrM2ga4ojoloSQKTUjjm73deIV_q66qjVAA";
+export const managers={"f119fc67ea027c688089243110f76501feac0e0e58a52dba2b0ee9bee421c1b8":{"name":"Cody","sealed":"tQDDgfa8wbQ-vwfhvNH6GvkQJijvayMjgXI8DwcZmzKXKtdP7u1VEQouvykRdRHpjAgieuDDup9GJcs0WljKWcAZGT_JNw2JZUra5SctPTDF-_veuIB2SmCpTEs"},"5a0918b9fa48306e81b39ce072ed57a0ebd39a4bb4bd7e95f45e8b34166b6242":{"name":"凡氏","sealed":"w_YzXPOioyjFjLaluk0XYbNDS6KpPOGZeWeSq3aKEjyHWDGc-Zh_USgW0ZeQuZgKg_3PkM5DaBtQl8e5XCAHkP8-7miRaqEETv-DPf59JdA5y-F4kDni5dga-Qs"}};

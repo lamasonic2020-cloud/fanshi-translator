@@ -1,5 +1,5 @@
 import {createHash,createHmac,randomBytes,hkdfSync,createDecipheriv,timingSafeEqual} from 'node:crypto';
-import {permits} from './issued.mjs';
+import {cloud} from './cloud.mjs';
 export const origin='https://fanshi-translator.vercel.app';
 export const course='8467c790';
 const label='__Host-fanshi-course';
@@ -10,8 +10,8 @@ export function derive(email,code){
  return Buffer.from(hkdfSync('sha256',Buffer.from(code.slice(3),'base64url'),course,'buyer-v1|'+normalize(email),32))
 }
 export function idFor(seed){return sha(seed)}
-const readPermit=seed=>{
- const id=idFor(seed),sealed=permits[id];
+const readPermit=async seed=>{
+ const id=idFor(seed),sealed=(await cloud({op:'read',id})).permit;
  if(typeof sealed!=='string')return null;
  const data=Buffer.from(sealed,'base64');
  const d=createDecipheriv('aes-256-gcm',seed,data.subarray(0,12));d.setAuthTag(data.subarray(-16));
@@ -24,20 +24,20 @@ const sign=(part,k)=>createHmac('sha256',k).update('session|'+course+'|'+part).d
 export function setSession(res,value){
  res.setHeader('Set-Cookie',label+'='+value+'; Path=/; Max-Age='+(value?604800:0)+'; HttpOnly; Secure; SameSite=Lax')
 }
-export function redeem(email,code){
+export async function redeem(email,code){
  if(!validEmail(email)||typeof code!=='string'||!/^FS-[a-zA-Z0-9_-]{22}$/.test(code))return null;
  if(Buffer.from(code.slice(3),'base64url').toString('base64url')!==code.slice(3))return null;
- const seed=derive(email,code),who=readPermit(seed);if(!who)return null;
+ const seed=derive(email,code),who=await readPermit(seed);if(!who)return null;
  const part=[seed.toString('base64url'),Math.floor(Date.now()/1000)+604800,randomBytes(12).toString('base64url')].join('.');
  return part+'.'+sign(part,who.serializationKey)
 }
-export function buyer(req){
+export async function buyer(req){
  const part=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(label+'='));
  const v=part?.slice(label.length+1);
  if(!v||!/^[-_a-zA-Z0-9]{43}\.\d{10}\.[-_a-zA-Z0-9]{16}\.[-_a-zA-Z0-9]{43}$/.test(v))return null;
  const [seed,end,salt,mac]=v.split('.'),now=Math.floor(Date.now()/1000);
  if(+end<=now||+end>now+604800)return null;
- const who=readPermit(Buffer.from(seed,'base64url'));if(!who)return null;
+ const who=await readPermit(Buffer.from(seed,'base64url'));if(!who)return null;
  const expected=sign([seed,end,salt].join('.'),who.serializationKey);
  return timingSafeEqual(Buffer.from(mac),Buffer.from(expected))?who:null
 }
