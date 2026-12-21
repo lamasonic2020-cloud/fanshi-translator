@@ -3,10 +3,16 @@
 const $=s=>document.getElementById(s);
 const email=$('email'),key=$('key'),msg=$('message');
 let trusted=false;
+function readInvite(){
+ const hash=location.hash;
+ if(hash)history.replaceState(null,'',location.pathname);
+ return /^#pair\/([A-Za-z0-9_-]{43})$/.exec(hash)?.[1]||''
+}
+let invite=readInvite();
 let mode='new',busy=false,timer,previous='';
 const notice=(s='')=>{$('status').textContent=s;if(s)$('status').scrollIntoView({block:'nearest'})};
 const labels={new:'已確認購買，開通　→',lookup:'查詢權限',renew:'確認補發，舊連結將失效',stop:'確認停用此學員'};
-const errorText={invalid:'欄位資料不完整，請再次核對。',denied:'無法驗證身分。請確認 IG 帳號和這支手機綁定的管理員相符，或用原管理碼重新登入。',session:'管理員登入已失效，請重新登入。',duplicate:'此信箱已開通。請用「查詢與管理」核對，必要時補發。',changed:'權限已更新，請先重新查詢。',limit:'嘗試次數過多，請稍後再試。',capacity:'授權資料庫已接近容量上限，請聯絡管理員。',unavailable:'無法確認操作結果。請先查詢學員權限，確認是否已生效，再決定是否重試。'};
+const errorText={invalid:'欄位資料不完整，請再次核對。',denied:'登入失敗。請確認 IG 帳號、8 位管理碼和專屬連結相符。如果手機授權已到期，請重新開啟自己的專屬連結。',session:'管理員登入已失效，請重新登入。',duplicate:'此信箱已開通。請用「查詢與管理」核對，必要時補發。',changed:'權限已更新，請先重新查詢。',limit:'嘗試次數過多，請稍後再試。',capacity:'授權資料庫已接近容量上限，請聯絡管理員。',unavailable:'無法確認操作結果。請先查詢學員權限，確認是否已生效，再決定是否重試。'};
 function show(name){
  for(const section of document.querySelectorAll('section'))section.hidden=section.id!==name;
  $('logout').hidden=!['desk','done'].includes(name);
@@ -14,12 +20,13 @@ function show(name){
  notice();window.scrollTo({top:0,behavior:'instant'})
 }
 function reset(){
- $('auth').reset();$('grant').reset();msg.value='';$('detail').textContent='';$('found').textContent='';previous='';$('copy').textContent='複製開通回覆'
+ $('setup')?.reset();$('auth').reset();$('grant').reset();msg.value='';$('detail').textContent='';$('found').textContent='';previous='';$('copy').textContent='複製開通回覆'
 }
 function login(known=false){
  trusted=known;clearTimeout(timer);reset();show('login');$('team').textContent='課程團隊專用';
- $('pair').hidden=key.disabled=trusted;$('forget').hidden=!trusted;
- $('loginTip').textContent=trusted?'這支手機已認證。輸入自己的 IG 帳號即可登入。':'新裝置請用 IG 帳號和專屬管理碼登入。'
+ $('pair').hidden=!invite;$('forget').hidden=!trusted;
+ $('auth').hidden=!(trusted||invite);$('setup').hidden=!$('auth').hidden;
+ $('loginTip').textContent=invite?'已開啟專屬連結。請輸入自己的 IG 帳號和管理碼。':trusted?'這支手機已記住。請輸入 IG 帳號和管理碼。':'第一次登入或換手機，請開啟你自己的專屬連結，或用手機相機掃描登入 QR Code。'
 }
 function switchMode(op){
  mode=op;notice();const lookup=op==='lookup',action=op==='renew'||op==='stop',chosen=op==='choose';
@@ -34,7 +41,7 @@ function switchMode(op){
  if(!action&&!chosen)previous=''
 }
 function ready(result){
- trusted=Boolean(result.trusted);reset();$('team').textContent=result.name;show('desk');switchMode('new');clearTimeout(timer);
+ invite='';trusted=Boolean(result.trusted);reset();$('team').textContent=result.name;show('desk');switchMode('new');clearTimeout(timer);
  timer=setTimeout(()=>{login(trusted);notice(errorText.session)},Math.max(0,result.until-Date.now()))
 }
 async function api(op,data={}){
@@ -61,15 +68,24 @@ async function perform(fn,waitText){
 
  }
 }
+if($('setup'))$('setup').onsubmit=e=>{
+ e.preventDefault();
+ if(busy)return;
+ const link=$('invite').value.trim(),prefix=location.origin+'/manage/#pair/';
+ $('setup').reset();
+ if(!link.startsWith(prefix)||!/^[a-zA-Z0-9_-]{43}$/.test(link.slice(prefix.length)))return notice('請使用自己的完整登入連結。');
+ invite=link.slice(prefix.length);login();$('ig').focus()
+};
 $('auth').onsubmit=e=>{
  e.preventDefault();
  if(busy)return;
- const args={ig:$('ig').value.trim()};
- if(!trusted){args.key=key.value.trim();args.remember=$('remember').checked}
+ if(!invite&&!trusted)return;
+ const args={ig:$('ig').value.trim(),pin:key.value};
+ if(invite){args.invite=invite;args.remember=$('remember').checked}
  key.value='';perform(async()=>ready(await api('login',args)),'正在驗證管理員身分…')
 };
-$('lock').onclick=()=>perform(async()=>{const r=await api('lock');login(r.trusted);notice('已鎖定。請輸入 IG 帳號重新登入。')},'正在鎖定…');
-$('logout').onclick=()=>perform(async()=>{try{await api('logout');login();notice('已登出。')}catch{login();notice('無法確認伺服器登出，請關閉頁面並清除本站 Cookie。')}},'正在登出…');
+$('lock').onclick=()=>perform(async()=>{const r=await api('lock');login(r.trusted);notice('已鎖定。請輸入 IG 帳號和管理碼重新登入。')},'正在鎖定…');
+$('logout').onclick=()=>perform(async()=>{invite='';try{await api('logout');login();notice('已登出。')}catch{login();notice('無法確認伺服器登出，請關閉頁面並清除本站 Cookie。')}},'正在登出…');
 $('forget').onclick=$('logout').onclick;
 $('openTab').onclick=()=>switchMode('new');
 $('findTab').onclick=$('cancel').onclick=()=>switchMode('lookup');
@@ -103,7 +119,8 @@ $('grant').onsubmit=e=>{
  },op==='lookup'?'正在查詢…':'正在更新權限，請留在此頁…')
 };
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(msg.value);$('copy').textContent='已複製，請貼回 Skool 私訊'}catch{msg.focus();msg.select();notice('請長按選取的文字複製。')}};
-window.addEventListener('pagehide',()=>{reset();show('loading')});
+window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#pair/'))location.reload()});
+window.addEventListener('pagehide',()=>{invite='';reset();show('loading')});
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-perform(async()=>{const r=await api('status');if(r.active)ready(r);else login(Boolean(r.trusted))},'')
+perform(async()=>{const r=await api('status');if(r.active&&!invite)ready(r);else login(Boolean(r.trusted))},'')
 })();

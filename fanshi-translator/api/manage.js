@@ -1,7 +1,8 @@
 import {randomBytes,createHmac} from 'node:crypto';
 import {cloud} from '../lib/cloud.mjs';
 import {hash,seal,unseal} from '../lib/boxes.mjs';
-import {managers} from '../lib/access-config.mjs';
+import {managers,pairs} from '../lib/access-config.mjs';
+import {unlockManager,deviceInvite} from '../lib/pairing.mjs';
 import {origin,allow,validEmail,normalize} from '../lib/buyers.mjs';
 import {issue} from '../lib/issue.mjs';
 const cookie='__Host-fanshi-admin';
@@ -43,7 +44,8 @@ async function session(req){
  if(!raw)return null;
  const sid=hash(raw),box=await cloud({op:'session',sid});
  if(!box.sealed)return null;
- const {key,until}=JSON.parse(unseal(raw,box.sealed,'session:'+sid).toString('utf8'));
+ const {key,until,version}=JSON.parse(unseal(raw,box.sealed,'session:'+sid).toString('utf8'));
+ if(version!==2)return null;
  if(!Number.isSafeInteger(until)||until<=Date.now())return null;
  const staff=manager(key);
  return staff?{...staff,sid,until}:null
@@ -64,21 +66,24 @@ export default async function handler(req,res){
    if(!allow(req))return fail('limit',429);
    const ig=handle(b.ig);
    if(!/^[a-z0-9._]{1,30}$/.test(ig))return fail('denied',401);
-   const known=b.key?null:await remembered(req);
-   const input=b.key||known?.key;
+   if(Object.hasOwn(b,'key')||typeof b.pin!=='string'||!/^[0-9]{8}$/.test(b.pin))return fail('denied',401);
+   const pairing=Object.hasOwn(b,'invite');
+   const known=pairing?null:await remembered(req);
+   const invite=pairing?b.invite:known&&deviceInvite(known.key);
+   const input=await unlockManager(pairs,invite,ig,b.pin);
    const staff=manager(input);
    if(!staff||staff.ig!==ig)return fail('denied',401);
    const raw=randomBytes(32),sid=hash(raw),until=Date.now()+3600000;
-   const sealed=seal(raw,Buffer.from(JSON.stringify({key:input,until})),'session:'+sid);
+   const sealed=seal(raw,Buffer.from(JSON.stringify({key:input,until,version:2})),'session:'+sid);
    const payload={op,sid,sealed,writer:staff.writer};
    let device;
-   if(b.key&&b.remember===true){
+   if(pairing&&b.remember===true){
     const dev=randomBytes(32),did=hash(dev),expires=Date.now()+2592000000;
     payload.device={id:did,sealed:seal(dev,Buffer.from(JSON.stringify({key:input,until:expires})),'device:'+did)};
     const old=readToken(req,trustedCookie);
     if(old)payload.old=hash(old);
     device=dev.toString('base64url')
-   }else if(b.key&&readToken(req,trustedCookie))device='';
+   }else if(pairing&&readToken(req,trustedCookie))device='';
    await cloud(payload);
    setCookies(res,raw.toString('base64url'),device);
    return ok({active:true,name:staff.name,until,trusted:Boolean(known||device)})
