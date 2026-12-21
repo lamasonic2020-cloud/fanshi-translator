@@ -18,7 +18,26 @@ function allowed(req){
  if(total>=160||active>=4||v.count>=12||now-v.time<4500)return false;
  history.set(bucket,{time:now,count:v.count+1});total++;return true
 }
+function availableModel(){
+ return process.env.OPENAI_API_KEY?'gpt-5-nano':process.env.ANTHROPIC_API_KEY?modelId:null
+}
 async function ask(model,ctx,input){
+ if(model==='gpt-5-nano'){
+  const keys=['safety',...pickKeys];
+  const schema={type:'object',required:keys,additionalProperties:false,properties:Object.fromEntries(keys.map(k=>[k,{type:k==='safety'?'boolean':'string'}]))};
+  const response=await fetch('https://api.openai.com/v1/responses',{
+   method:'POST',signal:AbortSignal.timeout(18000),
+   headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},
+   body:JSON.stringify({model,store:false,max_output_tokens:530,reasoning:{effort:'minimal'},
+    instructions:instruction+' 安全風險時其餘欄位一律留空，無風險時 safety 填 false。',
+    input:JSON.stringify({情境:ctx,原話:input}),
+    text:{format:{type:'json_schema',name:'message_translation',strict:true,schema}}})
+  });
+  if(!response.ok)return response;
+  const result=await response.json();
+  const text=result?.output?.find(part=>part.type==='message')?.content?.find(o=>o.type==='output_text')?.text;
+  return Response.json({model,usage:result.usage,content:[{type:'text',text}]})
+ }
  return fetch('https://api.anthropic.com/v1/messages',{
   method:'POST',signal:AbortSignal.timeout(14500),
   headers:{'x-api-key':process.env.ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01','content-type':'application/json'},
@@ -39,13 +58,16 @@ export default async function handler(req,res){
  if(Number(req.headers['content-length']||0)>2400)return deny(413,'size');
  const {pass,text,scene}=req.body||{};
  if(typeof pass!=='string'||pass.length!==43||!timingSafeEqual(createHash('sha256').update(pass).digest(),Buffer.from(digest,'hex')))return deny(403,'lesson');
+ const model=availableModel();
+ if(req.body.mode==='options')return res.status(200).json({model});
+ if(req.body.model!==model)return deny(409,'model_changed');
  if(typeof text!=='string'||text.trim().length<2||text.length>260||!Number.isInteger(scene)||!prompts[scene])return deny(400,'input');
  if(/https?:\/\/|www\.|@|(?:\d[\s.-]*){7}|(?:[A-Z]\d{9})/i.test(text))return deny(400,'private');
- if(!process.env.ANTHROPIC_API_KEY)return deny(503,'not_ready');
+ if(!model)return deny(503,'not_ready');
  if(!allowed(req))return deny(429,'limit');
  active++;
  try{
-  const response=await ask(modelId,prompts[scene],text.trim());
+  const response=await ask(model,prompts[scene],text.trim());
   if(!response.ok)return deny(503,response.status===429?'busy':response.status===401?'auth':response.status===400?'provider_request':'provider');
   const body=await response.json();
   const raw=body?.content?.find(t=>t.type==='text')?.text||'';
