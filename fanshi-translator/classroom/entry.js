@@ -1,19 +1,28 @@
 'use strict';
 (()=>{
- const $=id=>document.getElementById(id),form=$('entry'),mail=$('mail'),pin=$('pin'),headline=$('headline'),text=$('lead'),info=$('response'),submit=$('submit'),back=$('back');
- let busy=false;
+ const $=id=>document.getElementById(id),form=$('entry'),mail=$('mail'),pin=$('pin'),headline=$('headline'),text=$('lead'),info=$('response'),submit=$('submit'),back=$('back'),claim=$('claim'),msg=$('actionText');
+ const linkPattern=/^#open\/(FS-[A-Za-z0-9_-]{22})$/;
+ const readLink=value=>{
+  const prefix=location.origin+'/classroom/';
+  if(!value.startsWith(prefix))return '';
+  return linkPattern.exec(value.slice(prefix.length))?.[1]||''
+ };
+ let code=linkPattern.exec(location.hash)?.[1]||'',busy=false,mode='request';
+ const bad=location.hash.startsWith('#open')&&!code;
+ if(code||bad)history.replaceState(null,'','/classroom/#play/0');
+ const initial=text.textContent,tip=$('tip').textContent;
  function stage(step){
-  const first=step==='first',request=step==='request';
-  $('first').hidden=!first;$('second').hidden=first||request;$('ask').hidden=!request;
-  mail.disabled=!first;pin.disabled=first||request;pin.value='';
-  headline.textContent=first?'輸入購課信箱':request?'領取妳的金鑰':'用金鑰打開故事';
-  text.textContent=first?'請使用在 Skool 購買《回訊之前》的 Email。':request?'複製下方訊息，從購買課程的 Skool 帳號私訊團隊。團隊核對本課訂單後，會在 Skool 回覆妳的個人金鑰。':'請貼上課程團隊提供的金鑰，並確認下方信箱與購買紀錄相同。';
-  $('who').textContent=first?'':mail.value.trim();
-  $('who').hidden=first;
-  submit.textContent=first?'下一步　→':request?'我拿到金鑰了　→':'解鎖課程　→';
-  back.hidden=first;$('claim').hidden=first||request;info.textContent='';
-  $('actionText').value=request?'你好，我已在 Skool 購買《回訊之前》，想領取個人金鑰。我的購課 Email 是 '+mail.value.trim()+'，請協助核對這筆訂單，謝謝！':'';
-  if(!first&&!request)pin.focus()
+  mode=step;
+  const ask=step==='copy',request=step==='request',paste=step==='paste';
+  $('first').hidden=ask;mail.disabled=ask;$('ask').hidden=!ask;
+  $('second').hidden=!paste;pin.disabled=!paste;pin.value='';
+  headline.textContent=request?'申請開通':ask?'把這段話傳給我們':paste?'用專屬連結登入':'歡迎來到《回訊之前》';
+  text.textContent=request?initial:ask?'請用購課的 Skool 帳號傳送。核對訂單後，我們會在同一則私訊回覆妳的專屬連結。':paste?'請貼上團隊回覆的專屬連結，並輸入申請時留下的 Email。':'輸入妳在 Skool 私訊中提供的 Email，就能開始練習。';
+  submit.textContent=request?'產生開通訊息　→':ask?'複製私訊文字':'進入故事　→';
+  $('tip').textContent=request?tip:ask?'這段文字不會自動送出。請勿把信箱貼到社群貼文或留言。':'這個瀏覽器可保持登入 7 天。請保留私訊，勿轉傳連結。';
+  back.hidden=request;claim.hidden=!request;info.textContent='';
+  msg.value=ask?'你好，我已在 Skool 購買《回訊之前》，想申請開通。我的登入 Email 是 '+mail.value.trim()+'，謝謝！':'';
+  if(ask)submit.focus()
  }
  function enter(){location.replace('/api/classroom?view=play'+location.hash)}
  async function api(op,data={}){
@@ -21,24 +30,30 @@
   if(r.status===429)throw 429;if(r.status===401||r.status===403)throw 401;
   if(!r.ok)throw 503;return r.json()
  }
- back.onclick=()=>{stage('first');mail.focus()};$('claim').onclick=()=>stage('request');
- $('copyMsg').onclick=async()=>{
-  try{await navigator.clipboard.writeText($('actionText').value);info.textContent='訊息已複製，請貼到 Skool 私訊。網站不會自動代傳。'}
-  catch{$('actionText').focus();$('actionText').select();info.textContent='請長按選取的文字來複製。'}
- };
+ back.onclick=()=>{code='';stage('request');mail.focus()};
+ claim.onclick=()=>{stage('paste');(mail.value?pin:mail).focus()};
  form.onsubmit=async e=>{
-  e.preventDefault();if(busy)return;
-  if(pin.disabled){stage('key');return}
-  busy=true;submit.disabled=back.disabled=$('claim').disabled=pin.readOnly=true;
-  info.textContent='確認金鑰與購課資格中…';
+  e.preventDefault();if(busy||submit.disabled)return;
+  if(mode==='request')return stage('copy');
+  if(mode==='copy'){
+   try{await navigator.clipboard.writeText(msg.value);info.textContent='已複製。請回到 Skool，把文字貼到與課程團隊的私訊。'}
+   catch{msg.focus();msg.select();info.textContent='請複製選取的文字，貼到 Skool 私訊。'}
+   return
+  }
+  const key=mode==='paste'?readLink(pin.value.trim()):code;
+  if(!key){info.textContent='請貼上團隊回覆的完整專屬連結。';pin.focus();return}
+  busy=true;submit.disabled=back.disabled=claim.disabled=pin.readOnly=mail.readOnly=true;
+  info.textContent='正在確認開通狀態…';
   try{
-   const result=await api('verify',{email:mail.value.trim().toLowerCase(),code:pin.value.trim()});
-   if(!result.ok)throw 401;pin.value='';mail.value='';return enter()
+   const result=await api('verify',{email:mail.value.trim().toLowerCase(),code:key});
+   if(!result.ok)throw 401;pin.value=mail.value=code='';return enter()
   }catch(e){
-   pin.value='';info.textContent=e===429?'嘗試次數過多，請等 10 分鐘再試。':e===401?'信箱與金鑰無法配對，或授權已失效。請再確認，或在 Skool 私訊團隊。':'暫時無法連上驗證服務，請稍後再試。';
-  }finally{busy=false;submit.disabled=back.disabled=$('claim').disabled=pin.readOnly=false}
+   info.textContent=e===429?'嘗試次數過多，請等 10 分鐘再試。':e===401?'信箱與專屬連結無法配對。請確認申請時的 Email，並使用團隊最後一次傳給妳的連結。':'暫時無法連上驗證服務，請稍後再試。';
+  }finally{busy=false;submit.disabled=back.disabled=claim.disabled=pin.readOnly=mail.readOnly=false}
  };
+ window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#open'))location.reload()});
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
- window.addEventListener('pagehide',()=>{mail.value=pin.value=$('actionText').value=''});
- api('status').then(r=>{if(r.ok)return enter();stage('first');submit.disabled=false}).catch(()=>{info.textContent='無法連上驗證服務，請重新整理再試。';mail.disabled=true});
+ window.addEventListener('pagehide',()=>{mail.value=pin.value=msg.value=code=''});
+ if(code){stage('open');submit.disabled=false;return}
+ api('status').then(r=>{if(r.ok)return enter();stage('request');submit.disabled=false;if(bad)info.textContent='連結不完整。請從 Skool 私訊重新開啟完整連結。'}).catch(()=>{info.textContent='無法連上驗證服務，請重新整理再試。';mail.disabled=true});
 })();
