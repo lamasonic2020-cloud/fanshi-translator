@@ -1,0 +1,36 @@
+*{box-sizing:border-box}html{background:#131315;color-scheme:dark}body{font:16px/1.7 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;color:#fff5ed;margin:0;padding:0 5%;min-height:100svh;display:flex;flex-direction:column}
+.top,main,footer{width:100%;max-width:1120px;margin-inline:auto}
+.top,.name,.minor,.overline{display:flex;align-items:center}
+.top,.minor{justify-content:space-between}
+.top{min-height:84px;font-size:.94rem;color:#dfd8d5;margin-bottom:clamp(14px,3.6vh,56px)}
+a{color:inherit;text-decoration:none}.name,h1,h2{font-family:"Songti TC","Noto Serif TC","PMingLiU",serif;font-weight:900;line-height:1.35}
+.name{gap:9px;font-size:1.35rem;color:#fffbf2;letter-spacing:.1em}.name img{width:36px}
+main{display:grid;grid-template-columns:1.05fr 1fr;border-radius:24px;overflow:hidden;background:#1e1d20;box-shadow:0 13px 42px #0003;border:1px solid #373338;margin-block:auto}
+aside,section{min-width:0}
+aside{background:linear-gradient(0deg,#121115cb 0%,#15131804 56%,#161214c9 100%),url('/classroom/scene-4.jpg') 55% 42%/cover;display:flex;flex-direction:column;justify-content:space-between;gap:12rem;min-height:575px;padding:clamp(32px,4.6vw,60px)}
+h1,h2,p{margin:0}aside span,.overline{font-size:.87rem;font-weight:650;letter-spacing:.18em;color:#ffae9f}
+h1{font-size:clamp(2.6rem,5vw,4.3rem);margin-top:8px;letter-spacing:.12em;text-shadow:0 2px 20px #131315}
+.story small{color:#fff5ef;font-size:.92rem;text-shadow:1px 2px 3px #181619}
+.story p{margin-top:9px;color:#221b1b;background:#fff9f2;border-radius:2px 16px 16px;font-size:1.1rem;font-weight:600;padding:12px 19px;width:fit-content}
+section{display:grid;align-items:center;padding:clamp(28px,5vw,68px)}
+.overline{gap:9px;color:#ff9689}.overline svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6}
+h2{font-size:clamp(1.7rem,2.75vw,2.55rem);margin:16px 0 9px}
+p{color:#d8d0ca;text-wrap:pretty}form{margin-top:30px}label{display:block;font-size:.93rem;font-weight:650;letter-spacing:.035em;margin-bottom:8px}
+input,button{font:inherit;color:inherit;display:block;border:0;background:none;width:100%;min-width:0;padding:0}
+input{font-size:1.08rem;background:#121114;border:1px solid #61585a;border-radius:11px;padding:14px 16px;color:#faf5ed;line-height:1.65}
+#pin{letter-spacing:.16em;font-size:1.22rem}
+button,summary{cursor:pointer}#submit{font-weight:750;color:#251411;letter-spacing:.065em;padding:15px 8px;background:#ff8174;border-radius:11px;margin-top:18px;font-size:1.03rem}
+#submit:hover{background:#ff9785}
+[hidden]{display:none!important}:focus-visible{outline:3px solid #ffb5a1;outline-offset:3px}
+button:disabled{cursor:default;opacity:.63}.minor button{width:auto;font-size:.92rem;color:#ffb1a2;margin-top:14px}
+#response:not(:empty){margin-top:16px;color:#ffbbac;font-size:.93rem}
+details{border-top:1px solid #ffffff1f;padding-top:20px;margin-top:26px;font-size:.92rem}
+summary{color:#dcd5cf}details p{padding-top:12px;font-size:.9rem}summary:hover,a:hover,.minor button:hover{color:#ff9e90}
+footer{text-align:center;padding:32px 0;color:#b6aead;font-size:.85rem}
+@media(max-width:800px){.top{min-height:65px;margin-bottom:6px}main{grid-template-columns:1fr;max-width:530px;border-radius:18px}aside{min-height:0;padding:24px;gap:36px;background-position:50% 38%}h1{margin-top:0;font-size:2.35rem}.story p{font-size:.91rem;padding:8px 13px;margin-top:2px}.story small{font-size:.77rem}section{padding:28px 24px}.name{font-size:1.12rem}.name img{width:29px}h2{margin:8px 0}form{margin-top:19px}#submit{margin-top:13px}.overline{font-size:.8rem}details{margin-top:19px;padding-top:16px}footer{padding:21px 0;font-size:.78rem}}
+@media(max-width:370px){body{padding-inline:3%}aside{gap:17px}section{padding:21px 16px}.top{padding-inline:4px}footer span{display:none}footer{font-size:.72rem}}
+
+#who{color:#ffc2aa;word-break:break-all;margin-top:10px;font-size:.94rem}
+.send{display:flex;gap:14px;align-items:center;margin-top:8px}.send button,.send a{border:1px solid #90645b;color:#ffc0a6;font-size:.95rem;width:auto;padding:8px 14px;border-radius:8px}
+#actionText{width:100%;background:#121113;color:#ffefe4;border:1px solid #75625e;font:inherit;padding:12px;resize:vertical;border-radius:9px}.fine{font-size:.83rem;color:#bfb6b4;margin-top:15px}
+#pin{font-size:1rem;letter-spacing:.04em}

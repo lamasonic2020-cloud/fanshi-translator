@@ -1,0 +1,52 @@
+import {createHash,createHmac,randomBytes,hkdfSync,createDecipheriv,timingSafeEqual} from 'node:crypto';
+import {permits} from './issued.mjs';
+export const origin='https://fanshi-translator.vercel.app';
+export const course='8467c790';
+const label='__Host-fanshi-course';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+export const normalize=email=>typeof email==='string'?email.trim().toLowerCase():'';
+export const validEmail=email=>email.length<=254&&email.split('@')[0].length<=64&&/^[^\s@<>]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(email);
+export function derive(email,code){
+ return Buffer.from(hkdfSync('sha256',Buffer.from(code.slice(3),'base64url'),course,'buyer-v1|'+normalize(email),32))
+}
+export function idFor(seed){return sha(seed)}
+const readPermit=seed=>{
+ const id=idFor(seed),sealed=permits[id];
+ if(typeof sealed!=='string')return null;
+ const data=Buffer.from(sealed,'base64');
+ const d=createDecipheriv('aes-256-gcm',seed,data.subarray(0,12));d.setAuthTag(data.subarray(-16));
+ d.setAAD(Buffer.from(course+'|'+id));
+ const clear=Buffer.concat([d.update(data.subarray(12,-16)),d.final()]);
+ if(clear.length!==64)return null;
+ return {profile:id.slice(0,32),serializationKey:clear.subarray(32),courseKey:clear.subarray(0,32)}
+};
+const sign=(part,k)=>createHmac('sha256',k).update('session|'+course+'|'+part).digest('base64url');
+export function setSession(res,value){
+ res.setHeader('Set-Cookie',label+'='+value+'; Path=/; Max-Age='+(value?604800:0)+'; HttpOnly; Secure; SameSite=Lax')
+}
+export function redeem(email,code){
+ if(!validEmail(email)||typeof code!=='string'||!/^FS-[a-zA-Z0-9_-]{22}$/.test(code))return null;
+ if(Buffer.from(code.slice(3),'base64url').toString('base64url')!==code.slice(3))return null;
+ const seed=derive(email,code),who=readPermit(seed);if(!who)return null;
+ const part=[seed.toString('base64url'),Math.floor(Date.now()/1000)+604800,randomBytes(12).toString('base64url')].join('.');
+ return part+'.'+sign(part,who.serializationKey)
+}
+export function buyer(req){
+ const part=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(label+'='));
+ const v=part?.slice(label.length+1);
+ if(!v||!/^[-_a-zA-Z0-9]{43}\.\d{10}\.[-_a-zA-Z0-9]{16}\.[-_a-zA-Z0-9]{43}$/.test(v))return null;
+ const [seed,end,salt,mac]=v.split('.'),now=Math.floor(Date.now()/1000);
+ if(+end<=now||+end>now+604800)return null;
+ const who=readPermit(Buffer.from(seed,'base64url'));if(!who)return null;
+ const expected=sign([seed,end,salt].join('.'),who.serializationKey);
+ return timingSafeEqual(Buffer.from(mac),Buffer.from(expected))?who:null
+}
+const limits=new Map();
+export function allow(req){
+ const now=Date.now(),raw=String(req.headers['x-vercel-forwarded-for']||req.socket?.remoteAddress||'').split(',')[0];
+ const id=sha(Math.floor(now/3600000)+'|'+raw);
+ if(limits.size>5000)for(const [key,v] of limits)if(v.until<=now)limits.delete(key);
+ const current=limits.get(id);
+ if(!current||current.until<=now){if(limits.size>5000)return false;limits.set(id,{n:1,until:now+600000});return true}
+ return ++current.n<=16
+}
