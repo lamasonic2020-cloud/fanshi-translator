@@ -259,3 +259,4 @@ details[open] summary{color:var(--red)}
 @media(max-width:345px){.studyNav{display:grid;grid-template-columns:1fr 1fr}}
 
 @media(max-width:540px){nav .toSk{display:none}}
+.brand img{width:40px;height:40px} @media(max-width:640px){body header .bar .brand img{width:33px;height:33px;flex:none}}

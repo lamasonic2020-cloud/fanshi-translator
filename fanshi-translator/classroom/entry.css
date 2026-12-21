@@ -39,3 +39,4 @@ footer{text-align:center;padding:32px 0;color:#b6aead;font-size:.85rem}
 .minor{gap:12px;flex-wrap:wrap}
 #headline{font-size:clamp(1.5rem,2.4vw,2.2rem);text-wrap:balance}
 @media(max-width:370px){#actionText{height:10.6em}}
+.top .name img{width:38px;height:38px;flex:none}

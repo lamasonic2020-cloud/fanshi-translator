@@ -1,27 +1,35 @@
-import {createHmac,scrypt} from 'node:crypto';
+// The shared entry URL is unlisted. Only its digest and the sealed grant ship.
+import {scrypt} from 'node:crypto';
 import {promisify} from 'node:util';
 import {hash,seal,unseal} from './boxes.mjs';
 const stretch=promisify(scrypt);
-const validPin=p=>typeof p==='string'&&/^[0-9]{8}$/.test(p);
-export const validPair=p=>typeof p==='string'&&/^[a-zA-Z0-9_-]{43}$/.test(p)&&Buffer.from(p,'base64url').toString('base64url')===p;
-export const deviceInvite=key=>createHmac('sha256',key).update('fanshi|8467c790|pair-device|v2').digest('base64url');
-async function wrappingKey(invite,ig,pin){
- return stretch(invite+'|'+ig+'|'+pin,'8467c790|operator-pair-v2|'+hash(invite),32,{N:32768,r:8,p:3,maxmem:64*1024*1024})
+const validPin=p=>typeof p==='string'&&/^\d{8}$/.test(p);
+const validRoute=r=>typeof r==='string'&&/^[a-zA-Z0-9_-]{43}$/.test(r)&&Buffer.from(r,'base64url').toString('base64url')===r;
+const derive=(route,pin)=>stretch(route+'|'+pin,'8467c790|team-v3|'+hash(route),32,{N:32768,r:8,p:3,maxmem:64*1024*1024});
+export async function protectTeam(key,route,pin){
+ if(!validPin(pin)||!validRoute(route))throw Error('invalid settings');
+ const id=hash(route);
+ return {id,box:seal(await derive(route,pin),Buffer.from(key),'team:'+id)}
 }
-export async function pairRecords(data,handles,pin){
- if(!validPin(pin))throw Error('invalid settings');
- const out={};
- for(const {actor,key} of data.keys){
-  const invite=deviceInvite(key),id=hash(invite);
-  const wrap=await wrappingKey(invite,handles[actor],pin);
-  out[id]=seal(wrap,Buffer.from(key),'pair:'+id)
+const failures=new Map();
+function attempt(req){
+ const addr=String(req.headers['x-vercel-forwarded-for']||req.socket?.remoteAddress||'').split(',')[0];
+ const client=hash(addr),now=Date.now();
+ if(failures.size>=4096)for(const [k,v] of failures)if(v.end<=now)failures.delete(k);
+ let state=failures.get(client);
+ if(!state||state.end<=now){
+  if(failures.size>=4096&&!state)throw Error('limit');
+  state={end:now+600000,count:0};failures.set(client,state)
  }
- return out
+ if(++state.count>5)throw Error('limit');
+ return ()=>failures.delete(client)
 }
-export async function unlockManager(records,invite,ig,pin){
- if(!validPair(invite)||!validPin(pin))return null;
- const id=hash(invite);
- if(!Object.hasOwn(records,id))return null;
- const wrap=await wrappingKey(invite,ig,pin);
- try{return unseal(wrap,records[id],'pair:'+id).toString('utf8')}catch{return null}
+export async function unlockTeam(record,route,pin,req){
+ if(!validRoute(route)||!validPin(pin)||hash(route)!==record.id)return null;
+ const clear=attempt(req);
+ const wrap=await derive(route,pin);
+ try{
+  const key=unseal(wrap,record.box,'team:'+record.id).toString('utf8');
+  clear();return key
+ }catch{return null}
 }

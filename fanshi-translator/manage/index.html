@@ -8,20 +8,15 @@
 <link rel="stylesheet" href="/manage/style.css"><script src="/manage/app.js" defer></script>
 </head>
 <body>
-<header><div class="logo"><img src="/classroom/mark.svg" alt="" width="32" height="31">凡氏可行</div><div id="team">課程團隊專用</div><button id="lock" class="quiet" hidden>鎖定</button><button id="logout" class="quiet" hidden>登出</button></header>
+<header><div class="logo"><img src="/classroom/mark.svg" alt="" width="42" height="42">凡氏可行</div><div id="team">課程團隊專用</div><button id="logout" class="quiet" hidden>登出</button></header>
 <main>
 <div class="hero"><div class="badge">七天關係練習</div><h1>回訊之前</h1></div>
 <section id="loading"><p>正在確認登入狀態…</p></section>
 <section id="login" hidden><div class="head"><h2>學員管理</h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 11V6a7 7 0 0 1 14 0v5M3 10h18v12H3zM12 14v4"/></svg></div>
-<p id="loginTip">第一次登入，請先開啟自己的專屬連結或掃描登入 QR Code。</p>
-<form id="setup" autocomplete="off" hidden><label for="invite">或貼上你的專屬連結</label><input id="invite" type="password" autocomplete="off" maxlength="180" placeholder="貼上完整的登入網址" required><button type="submit" class="primary">使用專屬連結　→</button></form>
-<form id="auth">
-<label for="ig">IG 帳號</label><input id="ig" type="text" autocomplete="username" placeholder="@你的帳號" autocapitalize="none" spellcheck="false" maxlength="32" required>
-<label for="key">8 位數管理碼</label><input id="key" type="password" autocomplete="current-password" inputmode="numeric" pattern="[0-9]{8}" placeholder="輸入 8 位數管理碼" minlength="8" maxlength="8" required>
-<div id="pair" hidden><label class="check"><input type="checkbox" id="remember">在這支私人手機上記住我 30 天</label></div>
-<button class="primary" type="submit">登入後台　→</button></form>
-<button id="forget" class="quiet" hidden>取消記住這支手機</button>
-<div class="note">請勿輸入 IG 密碼。專屬連結和 QR Code 請自己保管。共用裝置請勿勾選記住我。</div></section>
+<p id="loginTip" hidden>請從 Skool 第 00 關的「開啟手機管理後台」進入。</p>
+<form id="auth" hidden>
+<label for="key">專屬管理碼</label><input id="key" type="password" autocomplete="current-password" inputmode="numeric" pattern="[0-9]{8}" placeholder="請輸入 8 位數管理碼" minlength="8" maxlength="8" enterkeyhint="go" required>
+<button class="primary" type="submit">登入後台　→</button></form></section>
 <section id="desk" hidden>
 <div class="head"><h2>學員管理</h2><a href="https://www.skool.com/the-scumbags-undercover-agent-1921/-/members" target="_blank" rel="noreferrer">核對 Skool 購課 ↗</a></div>
 <div class="tabs"><button type="button" id="openTab" aria-pressed="true">開通學員</button><button type="button" id="findTab" aria-pressed="false">查詢與管理</button></div>

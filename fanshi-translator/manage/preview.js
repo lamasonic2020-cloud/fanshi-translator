@@ -2,24 +2,22 @@
 (()=>{
 const $=s=>document.getElementById(s);
 const email=$('email'),key=$('key'),msg=$('message');
-let trusted=false;
+const route=/^#team\/([A-Za-z0-9_-]{43})$/.exec(location.hash)?.[1]||'';
 let mode='new',busy=false,timer,previous='';
 const notice=(s='')=>{$('status').textContent=s;if(s)$('status').scrollIntoView({block:'nearest'})};
 const labels={new:'已確認購買，開通　→',lookup:'查詢權限',renew:'確認補發，舊連結將失效',stop:'確認停用此學員'};
-const errorText={invalid:'欄位資料不完整，請再次核對。',denied:'無法驗證身分。請確認 IG 帳號和這支手機綁定的管理員相符，或用原管理碼重新登入。',session:'管理員登入已失效，請重新登入。',duplicate:'此信箱已開通。請用「查詢與管理」核對，必要時補發。',changed:'權限已更新，請先重新查詢。',limit:'嘗試次數過多，請稍後再試。',capacity:'授權資料庫已接近容量上限，請聯絡管理員。',unavailable:'無法確認操作結果。請先查詢學員權限，確認是否已生效，再決定是否重試。'};
+const errorText={invalid:'欄位資料不完整，請再次核對。',denied:'管理碼或網址不正確，請確認後再試。',session:'管理員登入已失效，請重新登入。',duplicate:'此信箱已開通。請用「查詢與管理」核對，必要時補發。',changed:'權限已更新，請先重新查詢。',limit:'嘗試次數過多，請稍後再試。',capacity:'授權資料庫已接近容量上限，請聯絡管理員。',unavailable:'無法確認操作結果。請先查詢學員權限，確認是否已生效，再決定是否重試。'};
 function show(name){
  for(const section of document.querySelectorAll('section'))section.hidden=section.id!==name;
  $('logout').hidden=!['desk','done'].includes(name);
- $('lock').hidden=!trusted||$('logout').hidden;
  notice();window.scrollTo({top:0,behavior:'instant'})
 }
 function reset(){
  $('auth').reset();$('grant').reset();msg.value='';$('detail').textContent='';$('found').textContent='';previous='';$('copy').textContent='預覽複製回覆'
 }
-function login(known=false){
- trusted=known;clearTimeout(timer);reset();show('login');$('team').textContent='課程團隊專用';
- $('pair').hidden=key.disabled=trusted;$('forget').hidden=!trusted;
- $('loginTip').textContent=trusted?'這支手機已認證。輸入自己的 IG 帳號即可登入。':'新裝置請用 IG 帳號和專屬管理碼登入。'
+function login(){
+ clearTimeout(timer);reset();show('login');$('team').textContent='課程團隊專用';
+ $('auth').hidden=!route;$('loginTip').hidden=Boolean(route)
 }
 function switchMode(op){
  mode=op;notice();const lookup=op==='lookup',action=op==='renew'||op==='stop',chosen=op==='choose';
@@ -34,8 +32,8 @@ function switchMode(op){
  if(!action&&!chosen)previous='';prepare()
 }
 function ready(result){
- trusted=Boolean(result.trusted);reset();$('team').textContent=result.name;show('desk');switchMode('new');clearTimeout(timer);
- timer=setTimeout(()=>{login(trusted);notice(errorText.session)},Math.max(0,result.until-Date.now()))
+ reset();$('team').textContent=result.name;show('desk');switchMode('new');clearTimeout(timer);
+ timer=setTimeout(()=>{login();notice(errorText.session)},Math.max(0,result.until-Date.now()))
 }
 
 let simulated=false;const demoPerson='student@example.test';
@@ -57,7 +55,7 @@ async function perform(fn,waitText){
  key.readOnly=email.readOnly=true;
  notice(waitText);
  try{await fn()}catch(e){
- if(e.message==='session')login(trusted);
+ if(e.message==='session')login();
  const offline=$('desk').hidden&&$('done').hidden;
  if(!$('loading').hidden)login();
  notice(errorText[e.message]|| (offline?'暫時無法連線，請稍後再試。':errorText.unavailable))
@@ -69,14 +67,11 @@ async function perform(fn,waitText){
 }
 $('auth').onsubmit=e=>{
  e.preventDefault();
- if(busy)return;
- const args={ig:$('ig').value.trim()};
- if(!trusted){args.key=key.value.trim();args.remember=$('remember').checked}
- key.value='';perform(async()=>ready(await api('login',args)),'正在驗證管理員身分…')
+ if(busy||!route)return;
+ const pin=key.value;key.value='';
+ perform(async()=>ready(await api('login',{pin,route})),'正在確認管理碼…')
 };
-$('lock').onclick=()=>perform(async()=>{const r=await api('lock');login(r.trusted);notice('已鎖定。請輸入 IG 帳號重新登入。')},'正在鎖定…');
 $('logout').onclick=()=>location.reload();
-$('forget').onclick=$('logout').onclick;
 $('openTab').onclick=()=>switchMode('new');
 $('findTab').onclick=$('cancel').onclick=()=>switchMode('lookup');
 $('replace').onclick=()=>switchMode('renew');
@@ -109,7 +104,8 @@ $('grant').onsubmit=e=>{
  },op==='lookup'?'正在查詢…':'正在更新權限，請留在此頁…')
 };
 $('copy').textContent='預覽複製回覆';$('copy').onclick=()=>notice('正式版會複製回覆，預覽版不會寫入剪貼簿或傳送訊息。');
+window.addEventListener('hashchange',()=>{location.reload()});
 window.addEventListener('pagehide',()=>{reset();show('loading')});
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-perform(async()=>{const r=await api('status');if(r.active)ready(r);else login(Boolean(r.trusted))},'')
+perform(async()=>{const r=await api('status');if(r.active)ready(r);else login()},'')
 })();

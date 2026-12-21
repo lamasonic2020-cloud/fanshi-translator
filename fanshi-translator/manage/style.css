@@ -35,8 +35,8 @@ footer{padding:24px 0;text-align:center}footer a{font-size:inherit}
 @media(max-width:350px){header{gap:6px}#team{font-size:.75rem}.logo{font-size:1rem}header img{width:26px}.hero{min-height:100px}section{padding:17px 14px}.head a{font-size:.8rem}footer{font-size:.78rem}}
 @media(min-width:960px){header{height:96px}.hero{min-height:155px}}
 @media print{body{display:none}}
-input[type=checkbox]{flex:none;width:20px;height:20px;margin:0;accent-color:#ff9584}
-.check{display:flex;align-items:center;gap:10px;font-weight:400;font-size:.9rem;line-height:1.4;margin-top:14px;min-height:30px}
-#forget{width:100%;margin-top:7px}
-@media(max-width:400px){#team{font-size:.75rem}header{gap:9px}header .quiet{font-size:.84rem}}
-@media(max-width:350px){header:has(#lock:not([hidden])) #team{display:none}}
+.logo img{width:42px;height:42px;flex:none}
+#auth label{font-size:1rem}
+#key{letter-spacing:.28em;font-size:1.2rem}
+#key::placeholder{letter-spacing:0;font-size:1rem}
+@media(max-width:400px){#team{font-size:.75rem}header{gap:9px}header .quiet{font-size:.84rem}.logo img{width:35px;height:35px}}
