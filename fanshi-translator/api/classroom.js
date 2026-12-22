@@ -28,17 +28,17 @@ export default async function handler(req,res){
   if(req.headers.origin!==origin)return deny(403);
   if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return deny(415);
   if(Number(req.headers['content-length']||0)>1024||!req.body||typeof req.body!=='object'||JSON.stringify(req.body).length>900)return deny(400);
-  const {op,email,code}=req.body;
+  const {op,email,code,remember}=req.body;
   if(op==='logout'){setSession(res,'');return reply({ok:true})}
   if(op==='status'){
-   const user=await buyer(req);
+   const user=await buyer(req,code);
    return reply(user?{ok:true,profile:user.profile}:{ok:false,mode:'personal'})
   }
   if(op!=='verify')return deny(400);
   if(!allow(req))return deny(429);
-  const token=await redeem(normalize(email),code);
+  const token=await redeem(normalize(email),code,remember);
   if(!token)return deny(401);
-  setSession(res,token);
+  setSession(res,token,remember);
   return reply({ok:true})
  }catch{return deny(503)}
 }

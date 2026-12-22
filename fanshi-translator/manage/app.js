@@ -88,13 +88,13 @@ $('grant').onsubmit=e=>{
  notice();
  if(op==='lookup'){
   if(!result.active){switchMode('lookup');$('found').hidden=false;$('found').textContent='尚無有效權限。確認已購買後，請切換至「開通學員」。';return}
-  previous=result.version;switchMode('choose');$('found').textContent='已開通　·　'+new Date(result.time).toLocaleDateString('zh-TW')+' 更新';return
+  previous=result.version;switchMode('choose');$('found').textContent='第 01～14 關已開通　·　'+new Date(result.time).toLocaleDateString('zh-TW')+' 更新';return
  }
  reset();show('done');
- $('outcome').textContent={new:'已開通',renew:'已補發新連結',stop:'已停用'}[op];
+ $('outcome').textContent={new:'第 01～14 關已開通',renew:'已補發新連結',stop:'已停用'}[op];
  $('detail').textContent=addr+(op==='stop'?' 的課程權限已停用。Skool 退款須另行處理。':'　請確認收件帳號，並將以下文字貼回原對話。');
  $('reply').hidden=op==='stop';
- if(op!=='stop')msg.value=(op==='new'?'妳的《回訊之前》已開通！':'《回訊之前》的專屬連結已更新，舊連結已停用。')+'點下面的連結，輸入妳購買這堂課的 Skool 帳號 Email，就能開始玩。請保留這則私訊，換裝置時也能使用，別轉傳給其他人喔。\n\n'+result.link;
+ if(op!=='stop')msg.value=(op==='new'?'妳的《回訊之前》已開通！':'《回訊之前》的專屬連結已更新，舊連結已停用。')+'點下面的連結，輸入購課的 Skool 帳號 Email，第 01～14 關就能一次開通。登入後，點「關卡」就能換題。請固定用同一個瀏覽器開啟。換裝置或登入到期，再用這則私訊的連結登入就好。請保留連結，別轉傳喔。\n\n'+result.link;
  },op==='lookup'?'正在查詢…':'正在更新權限，請留在此頁…')
 };
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(msg.value);$('copy').textContent='已複製，請貼回 Skool 私訊'}catch{msg.focus();msg.select();notice('請長按選取的文字複製。')}};

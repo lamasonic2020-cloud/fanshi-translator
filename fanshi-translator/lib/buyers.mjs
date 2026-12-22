@@ -21,25 +21,32 @@ const readPermit=async seed=>{
  return {profile:id.slice(0,32),serializationKey:clear.subarray(32),courseKey:clear.subarray(0,32)}
 };
 const sign=(part,k)=>createHmac('sha256',k).update('session|'+course+'|'+part).digest('base64url');
-export function setSession(res,value){
- res.setHeader('Set-Cookie',label+'='+value+'; Path=/; Max-Age='+(value?604800:0)+'; HttpOnly; Secure; SameSite=Lax')
+const lifetime=remember=>(remember===true?30:7)*86400;
+export function setSession(res,value,remember=false){
+ res.setHeader('Set-Cookie',label+'='+value+'; Path=/; Max-Age='+(value?lifetime(remember):0)+'; HttpOnly; Secure; SameSite=Lax')
 }
-export async function redeem(email,code){
+// Only an active, verified session may recognize a repeat visit from its own invitation.
+const invitationTag=(code,salt)=>createHash('sha256').update(course+'|'+salt+'|'+code).digest('base64url');
+export async function redeem(email,code,remember=false){
  if(!validEmail(email)||typeof code!=='string'||!/^FS-[a-zA-Z0-9_-]{22}$/.test(code))return null;
  if(Buffer.from(code.slice(3),'base64url').toString('base64url')!==code.slice(3))return null;
  const seed=derive(email,code),who=await readPermit(seed);if(!who)return null;
- const part=[seed.toString('base64url'),Math.floor(Date.now()/1000)+604800,randomBytes(12).toString('base64url')].join('.');
+ const salt=randomBytes(12).toString('base64url');
+ const part=[seed.toString('base64url'),Math.floor(Date.now()/1000)+lifetime(remember),salt,invitationTag(code,salt)].join('.');
  return part+'.'+sign(part,who.serializationKey)
 }
-export async function buyer(req){
+export async function buyer(req,invitation){
  const part=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(label+'='));
  const v=part?.slice(label.length+1);
- if(!v||!/^[-_a-zA-Z0-9]{43}\.\d{10}\.[-_a-zA-Z0-9]{16}\.[-_a-zA-Z0-9]{43}$/.test(v))return null;
- const [seed,end,salt,mac]=v.split('.'),now=Math.floor(Date.now()/1000);
- if(+end<=now||+end>now+604800)return null;
+ if(!v||!/^[-_a-zA-Z0-9]{43}\.\d{10}\.[-_a-zA-Z0-9]{16}(?:\.[-_a-zA-Z0-9]{43}){1,2}$/.test(v))return null;
+ const parts=v.split('.'),mac=parts.pop();
+ const [seed,end,salt,tag]=parts,now=Math.floor(Date.now()/1000);
+ if(+end<=now||+end>now+lifetime(Boolean(tag)))return null;
  const who=await readPermit(Buffer.from(seed,'base64url'));if(!who)return null;
- const expected=sign([seed,end,salt].join('.'),who.serializationKey);
- return timingSafeEqual(Buffer.from(mac),Buffer.from(expected))?who:null
+ const expected=sign(parts.join('.'),who.serializationKey);
+ if(!timingSafeEqual(Buffer.from(mac),Buffer.from(expected)))return null;
+ if(invitation!==undefined&&(typeof invitation!=='string'||!tag||invitationTag(invitation,salt)!==tag))return null;
+ return who
 }
 const limits=new Map();
 export function allow(req){

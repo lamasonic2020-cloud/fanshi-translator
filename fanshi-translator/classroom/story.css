@@ -67,3 +67,38 @@ dialog.routeDialog{width:min(96%,610px);max-width:96%;max-height:88svh;overscrol
 .seal{float:right;transform:rotate(-5deg);border:2px solid #ae392f;color:#a8281f;padding:5px 8px;display:grid;text-align:center;border-radius:7px;margin:2px 0 10px 5px}
 .seal small{font-size:.77rem;letter-spacing:.06em;color:inherit}.seal b{font-size:.97rem}.capsule dl{clear:both}.routeDialog .capsule{margin-top:18px}.reels a{line-height:1.55}
 @media(max-width:370px){.seal{float:none;transform:none;margin:0 0 10px}.capsule{padding:14px}}
+
+/* One directory shared by the welcome screen and the in-game picker. */
+.chapterHome{width:min(92%,900px);margin:26px auto 48px}
+.chapterIntro{background:linear-gradient(90deg,#1a1515 2%,#1a1515eb 34%,#1a15154d 80%),url('scene-4.jpg') 67% 40%/cover;border:1px solid #ffffff20;border-radius:19px;padding:28px 34px}
+.chapterIntro small,.opening,.chapterGroup .railItem,.chapterGroup .railItem i{display:flex;align-items:center}
+.chapterIntro small{color:#ffafa0;font-weight:700;letter-spacing:.08em;gap:8px}
+.chapterIntro small svg{border:1px solid;border-radius:50%;width:19px;height:19px;padding:2px;stroke-width:2.6}
+.chapterIntro h1{margin:7px 0 5px;letter-spacing:.08em}
+.chapterIntro p{color:#f8ede4;text-shadow:0 1px 4px #000}
+.chapterGroup h2,.storyList .chapterGroup h2{font:650 1rem/1.5 var(--sans);margin:22px 0 9px;letter-spacing:.07em;color:#e6d9d3}
+.chapterHome .dayRail{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.chapterGroup .railItem{min-width:0;gap:12px;padding:12px 14px;border:1px solid #ffffff12;border-radius:12px;font-size:1rem;font-weight:600;line-height:1.35;min-height:56px}
+.chapterGroup .railItem b{font:650 .9rem/1.5 var(--sans);color:#ff9788;font-variant-numeric:tabular-nums}
+.chapterGroup .railItem i{margin-left:auto;font:22px/1 var(--sans);color:#afa6a0}
+.chapterGroup .railItem i svg{width:18px;height:18px}
+.chapterGroup .railItem:hover,.chapterGroup .railItem:focus-visible{background:#442928;border-color:#f5897d}
+.chapterGroup .railItem.finished{background:#332523;border-color:#734942}
+.opening{width:fit-content;gap:8px;margin-top:26px;font-size:.95rem;color:#ffb3a5;min-height:44px}
+.opening span{font-size:.82rem;color:var(--muted)}
+@media(max-width:800px){
+ .chapterHome{margin:14px auto 24px}
+ .chapterIntro{padding:19px 16px;background-position:60% 43%;border-radius:14px}
+ .chapterIntro p{font-size:.91rem;line-height:1.5;max-width:18em}
+ .chapterIntro h1{font-size:1.9rem;margin:5px 0}
+ .chapterHome .dayRail,.storyList .dayRail{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .chapterGroup .railItem{gap:8px;padding:10px;font-size:.95rem;min-height:50px}
+ .chapterGroup h2,.storyList .chapterGroup h2{margin:17px 0 7px;font-size:.94rem}
+ .opening{margin-top:16px}
+}
+@media(max-width:370px){
+ .chapterGroup .railItem{font-size:.85rem;padding:9px 7px;gap:5px}
+ .chapterGroup .railItem b{font-size:.82rem}
+ .chapterGroup .railItem:not(.finished) i{display:none}
+ .opening{font-size:.87rem;flex-wrap:wrap}
+}
