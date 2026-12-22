@@ -22,8 +22,9 @@ const readPermit=async seed=>{
 };
 const sign=(part,k)=>createHmac('sha256',k).update('session|'+course+'|'+part).digest('base64url');
 const lifetime=remember=>(remember===true?30:7)*86400;
-export function setSession(res,value,remember=false){
- res.setHeader('Set-Cookie',label+'='+value+'; Path=/; Max-Age='+(value?lifetime(remember):0)+'; HttpOnly; Secure; SameSite=Lax')
+export function setSession(res,value,remember=false,clearPending=null){
+ const session=label+'='+value+'; Path=/; Max-Age='+(value?lifetime(remember):0)+'; HttpOnly; Secure; SameSite=Lax';
+ res.setHeader('Set-Cookie',clearPending?[session,clearPending]:session)
 }
 // Only an active, verified session may recognize a repeat visit from its own invitation.
 const invitationTag=(code,salt)=>createHash('sha256').update(course+'|'+salt+'|'+code).digest('base64url');
